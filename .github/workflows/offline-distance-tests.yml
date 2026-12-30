@@ -1,0 +1,32 @@
+name: Offline distance exercise tests
+
+'on':
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/offline-distance-tests.yml'
+      - 'motion_decision.py'
+      - 'ros2_ws/src/motion_control/**'
+
+permissions:
+  contents: read
+
+jobs:
+  offline-tests:
+    # Same-repository PRs only; no secrets, ROS installation or hardware.
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Check out the exact PR head
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+          fetch-depth: 1
+      - name: Decision, CLI subprocesses and synthetic mocked callback
+        env:
+          PYTHONPATH: ros2_ws/src/motion_control
+        run: |
+          python3.12 --version
+          python3.12 -B -m unittest discover -s ros2_ws/src/motion_control/test -p 'test_motion_decision.py' -v
