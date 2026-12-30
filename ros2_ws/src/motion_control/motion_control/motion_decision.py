@@ -1,10 +1,13 @@
+import math
+
+
 def decide_motion(distance):
-    if distance < 0.5:
+    """Return a conservative decision for a distance in meters."""
+    if not math.isfinite(distance) or distance < 0.5:
         return "STOP"
-    elif distance < 1:
+    if distance < 1.0:
         return "SLOW"
-    else:
-        return "GO"
+    return "GO"
 
 
 if __name__ == "__main__":
