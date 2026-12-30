@@ -1,12 +1,12 @@
-def decide_motion(distance):
-    if distance < 0.5:
-        return "STOP"
-    elif distance < 1:
-        return "SLOW"
-    else:
-        return "GO"
+"""Run the standalone exercise using the same decision logic as ROS 2."""
+
+from ros2_ws.src.motion_control.motion_control.motion_decision import (
+    decide_motion,
+    main,
+)
+
+__all__ = ["decide_motion", "main"]
 
 
 if __name__ == "__main__":
-    distance = float(input("Enter distance in meters: "))
-    print(distance, decide_motion(distance))
+    main()
