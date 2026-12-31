@@ -1,0 +1,62 @@
+name: ROS 2 Jazzy log-only transport smoke
+
+'on':
+  pull_request:
+    branches: [main, review/invalid-distance-log-tests-2026-12-31]
+    paths:
+      - '.github/workflows/ros2-jazzy-log-only.yml'
+      - 'ci/ros2_distance_log_smoke.py'
+      - 'motion_decision.py'
+      - 'ros2_ws/src/motion_control/**'
+
+permissions:
+  contents: read
+
+jobs:
+  jazzy-smoke:
+    # Public repository, standard hosted Linux runner, no paid hardware or
+    # private peer, no secrets, and no external contributor checkouts.
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    container:
+      image: ros:jazzy-ros-base
+    timeout-minutes: 12
+    defaults:
+      run:
+        shell: bash
+    env:
+      ROS_DOMAIN_ID: '193'
+      ROS_AUTOMATIC_DISCOVERY_RANGE: LOCALHOST
+      ROS_STATIC_PEERS: ''
+      RCUTILS_COLORIZED_OUTPUT: '0'
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - name: Check out the exact same-repository PR head
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+          fetch-depth: 1
+      - name: Install ROS 2 Jazzy package build dependencies
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends \
+            python3-colcon-common-extensions ros-jazzy-rclpy ros-jazzy-std-msgs
+      - name: Run the existing offline behavior suite
+        env:
+          PYTHONPATH: ros2_ws/src/motion_control
+        run: |
+          python3 -B -m unittest discover -s ros2_ws/src/motion_control/test -p 'test_motion_decision.py' -v
+      - name: Build package
+        working-directory: ros2_ws
+        run: |
+          source /opt/ros/jazzy/setup.bash
+          colcon build --packages-select motion_control
+      - name: Run installed node and isolated synthetic transport smoke
+        working-directory: ros2_ws
+        run: |
+          source /opt/ros/jazzy/setup.bash
+          source install/setup.bash
+          test "$(ros2 pkg prefix motion_control)" = "$PWD/install/motion_control"
+          test -x install/motion_control/lib/motion_control/distance_listener
+          timeout --signal=TERM --kill-after=10s 140s python3 -B ../ci/ros2_distance_log_smoke.py
