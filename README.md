@@ -12,19 +12,20 @@ The node logs a decision; it does not publish velocity commands, control motors,
 
 | Distance in meters | Decision |
 | --- | --- |
-| Below 0.5 | `STOP` |
+| 0 up to, but excluding, 0.5 | `STOP` |
 | 0.5 up to, but excluding, 1.0 | `SLOW` |
-| 1.0 or above | `GO` |
+| 1.0 or above, finite | `GO` |
+| Negative, NaN, infinity, unsupported input or malformed manual text | `INVALID` |
 
-`distance_listener` subscribes to `/distance` using `std_msgs/msg/Float64` and logs the received distance and decision.
+`distance_listener` subscribes to `/distance` using `std_msgs/msg/Float64` and logs the received distance and decision. Invalid values produce a warning rather than one of the three valid-input labels. These are log messages only, not drive commands or a functional safety system.
 
 ## Repository structure
 
-- `motion_decision.py`: standalone Python exercise.
+- `motion_decision.py`: standalone Python entry point delegating to the packaged decision function.
 - `ros2_ws/src/motion_control/`: ROS 2 Python package.
 - `ros2_ws/src/motion_control/motion_control/motion_decision.py`: decision logic used by the node.
 - `ros2_ws/src/motion_control/motion_control/distance_listener.py`: ROS 2 subscriber.
-- `ros2_ws/src/motion_control/test/`: generated style and copyright checks; these are not decision-behavior tests.
+- `ros2_ws/src/motion_control/test/`: generated style and copyright checks plus the offline decision, CLI and mocked-subscriber regression tests.
 
 ## Run the standalone exercise
 
@@ -34,7 +35,7 @@ Requires Python 3. From the repository root:
 python3 motion_decision.py
 ```
 
-Enter a distance in meters when prompted.
+Enter a finite, non-negative distance in meters when prompted. Invalid or malformed input is labeled `INVALID`.
 
 ## Build and run the ROS 2 package
 
@@ -95,10 +96,20 @@ PY
 
 ROS 2 integration, package build, and the existing style checks were not run in that environment because `rclpy` was unavailable. The six checks validate only the decision function for the listed inputs.
 
+## Offline behavior regression (draft review)
+
+From the repository root, run the following standard-library tests with Python 3.9+ without ROS 2:
+
+```bash
+PYTHONPATH=ros2_ws/src/motion_control python3 -B -m unittest discover -s ros2_ws/src/motion_control/test -p 'test_motion_decision.py' -v
+```
+
+The tests cover the existing threshold boundaries, adjacent finite floating-point values, malformed input, NaN and infinity, negative distances, large unrepresentable inputs, actual CLI subprocesses, and the subscriber callback using a synthetic mocked ROS facade. The mocked node exposes only subscription and log methods, not a publisher. This is offline behavior verification, not an actual ROS 2 message-transport or hardware run.
+
 ## Known limitations and next steps
 
-- Input validation for negative distances, NaN, and infinity is not implemented.
-- The standalone and packaged decision functions are currently duplicated.
+- `std_msgs/msg/Float64` has no header timestamp. This exercise validates a value, not sensor freshness or transport latency. No stale-message guarantee is claimed.
+- Invalid values are explicitly logged as `INVALID`; the node does not control a robot or claim a safety stop.
 - Package metadata still contains placeholder descriptions.
-- Add maintained automated behavior tests and record a ROS 2 execution demo.
+- Run the package and the existing ROS-specific style/build checks in a compatible ROS 2 installation; record a separate integration demo.
 - Simulation, sensor integration, and navigation are future work, not completed features of this repository.
