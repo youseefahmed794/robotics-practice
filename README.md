@@ -39,9 +39,9 @@ Enter a finite, non-negative distance in meters when prompted. Invalid or malfor
 
 ## Build and run the ROS 2 package
 
-Prerequisites: a compatible Ubuntu/ROS 2 installation with `rclpy`, `std_msgs`, and `colcon`. The specific supported OS and ROS 2 distribution are not yet documented here.
+Prerequisites for the verified CI environment: Ubuntu 24.04 with ROS 2 Jazzy, `rclpy`, `std_msgs`, and `colcon`. Other distributions are not verified by this record.
 
-The commands below are instructions derived from the source; the complete ROS 2 workflow was not executed during the documentation review. Replace `<your_distro>` with your installed distribution name.
+The interactive commands below are examples; the automated CI described in Verification separately built and tested the installed node using isolated local ROS 2 transport. Replace `<your_distro>` with your installed distribution name (`jazzy` for the verified CI environment).
 
 Terminal 1:
 
@@ -68,7 +68,9 @@ Expected decisions in Terminal 1: `STOP`, `SLOW`, and `GO`, respectively. These 
 
 ## Verification
 
-On 2026-10-18, the packaged Python function at source commit `1b5d9aa` was imported and checked with six assertions in a separate review environment:
+**Recorded 2026-12-31:** [ROS 2 Jazzy log-only smoke workflow](https://github.com/youseefahmed794/robotics-practice/actions/runs/52970009280) passed nine offline regression tests, built the ROS 2 package, verified the installed node, and passed seven typed synthetic transport fixtures with bounded shutdown. The listener remained log-only, with no command publisher or real robot motion. The merged main file tree matches that exact pre-merge head (`2e2364c5f5f0272329a76aa26579c4d78a78a5c8`). The workflow is PR-only and path-filtered; a separate post-merge run is not claimed. Style checks, physical sensors, message latency and hardware performance are not established.
+
+Historical offline check: on 2026-10-18, the packaged Python function at source commit `1b5d9aa` was imported and checked with six assertions in a separate review environment:
 
 | Input | Expected | Result |
 | --- | --- | --- |
@@ -96,7 +98,7 @@ PY
 
 ROS 2 integration, package build, and the existing style checks were not run in that environment because `rclpy` was unavailable. The six checks validate only the decision function for the listed inputs.
 
-## Offline behavior regression (draft review)
+## Offline behavior regression
 
 From the repository root, run the following standard-library tests with Python 3.9+ without ROS 2:
 
@@ -111,5 +113,5 @@ The tests cover the existing threshold boundaries, adjacent finite floating-poin
 - `std_msgs/msg/Float64` has no header timestamp. This exercise validates a value, not sensor freshness or transport latency. No stale-message guarantee is claimed.
 - Invalid values are explicitly logged as `INVALID`; the node does not control a robot or claim a safety stop.
 - Package metadata still contains placeholder descriptions.
-- Run the package and the existing ROS-specific style/build checks in a compatible ROS 2 installation; record a separate integration demo.
+- The isolated CI package build and transport smoke passed; run separate style checks and a user-facing demonstration if needed. Neither requires connecting hardware.
 - Simulation, sensor integration, and navigation are future work, not completed features of this repository.
